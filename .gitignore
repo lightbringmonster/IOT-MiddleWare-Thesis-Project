@@ -1,0 +1,53 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.local.*
+config/local/
+config/secrets.*
+.my.cnf
+.mylogin.cnf
+
+# Runtime and database state
+instance/
+logs/
+*.log
+*.db
+*.sqlite*
+*.sql.gz
+*.dump
+data/
+backups/
+
+# Private course material, local notes and packages
+AGENTS.md
+private/
+class-materials/
+archives/
+resources/*
+!resources/资料索引.md
+*.zip
+*.7z
+*.rar
+*.docx
+*.pdf
+*.pptx
+
+# Local editor files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
