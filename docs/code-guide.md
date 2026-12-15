@@ -1,16 +1,19 @@
-# 代码阅读与修改指南
+# 代码阅读指南
 
-本阶段已确定目录和阅读顺序。下面列的是预定路径，业务实现尚未开始。功能落地后，用真实入口、函数、行号和对应的 Git 提交补全本页。
+建议先跑一次完整演示，然后对照事件编号读下列路径。
 
-| 阅读顺序 | 预定位置 | 打开后要追的问题 |
-| --- | --- | --- |
-| 1 | `app/device.py` | 模拟设备在哪里产生开关值和上报时间？哪一步选择普通发布或保留发布？ |
-| 2 | `app/observer.py` | 监控端何时建立新订阅？接收标志、原始载荷和接收时间从哪里取得？ |
-| 3 | `config/schema.sql`、`app/history.py` | 一条消息对应哪一行？按实验编号查询时，如何定位真正收包的记录？ |
-| 4 | `app/web.py` | 网页点击后哪个 Python 函数被调用？参数无效、代理断开或记录写入失败时，用户会看到什么？ |
-| 5 | `app/templates/index.html`、`app/static/site.css` | 哪个按钮触发操作？历史与本次观察分别在哪一块显示？ |
-| 6 | `config/`、`scripts/`、`tests/` | 代理、数据库和网页按什么顺序启动？每个测试用什么证据判断结果？ |
+| 想解释的现象 | 相关代码 |
+| --- | --- |
+| 入口启动哪些程序 | `scripts/station.py` 的 launch 和 `scripts/service.py` 的 serve、Broker、ensure_database |
+| 为什么启动不清空数据 | `scripts/mysql_lab.py` 的 verify_instance、prepare 和 `config/schema.sql` |
+| 网页怎样发请求 | `app/static/lab.js` 的 post、refresh、render，`app/web.py` 的 action、snapshot |
+| 谁决定是否保留 | `app/lab.py` 的 _publish 与 `app/device.py` 的 publish_once、clear_retained、_publish |
+| 同一条关为什么出现两次 | `app/observer.py` 的 _on_subscribe、_on_message 与 `app/lab.py` 的 _collect |
+| 演示为什么能检查结果 | `app/scenarios.py` 描述预期，Lab._advance 核对真实接收队列中的值、标志与数量 |
+| 事件写入与回查 | `app/events.py` 的 event、Journal.record、Journal.flush、Store.append、Store.read |
+| 如何从接收结果追查原文 | `app/static/lab.js` 的 details 与 `app/web.py` 的 export |
+| 串口如何接入 | `scripts/gateway.py` 把 ON/OFF 送入当前实验，使用同一发布实现 |
 
-第一次走读选一条“开”的消息。先找到模拟设备给它写入的上报时间，再找到监控端另记的收到时间，最后用实验编号查到事件并在网页找到同一行。记录时写下实际文件、函数、输入、输出和观察到的值。
+先区分三个信号。PUBACK 确认发布端与代理之间的一次交付。SUBACK 需要检查返回等级。监控端的实际接收事件必须来自该端的 PUBLISH 回调。补发与实时交付都能有相同的设备上报时间。
 
-现场修改按难度递进。先改一个标签，再给数据增加一个可显示的字段，最后改保留标志并预测对晚订阅者的影响。练习使用独立 Git 分支。每次只改一处，保留修改前后的证据。
+浏览器拿到的 JSON 快照包含发布汇总、各端最近一条接收记录和当前筛选下的事件明细。面板上的“保留操作记录”是应用观察到的最近一次保留请求，代理内存中的真实状态要用全新订阅验证。

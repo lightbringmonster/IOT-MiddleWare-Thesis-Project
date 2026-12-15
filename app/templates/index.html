@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="在本机模拟排风扇上报，观察 MQTT 实时转发与保留消息，按实验和监控端回查记录。">
+  <meta name="lab-token" content="{{ token }}">
+  <title>保留消息实验台 · MQTT 实验站</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/lab.css">
+  <script src="/static/lab.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#work">跳至实验台</a>
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#work"><img src="/static/mark.svg" width="34" height="34" alt="">MQTT 实验站</a>
+      <nav aria-label="主导航">
+        <a href="#work" id="nav-live" aria-current="page">实验台</a>
+        <a href="#history" id="nav-history">历史记录</a>
+      </nav>
+      <div class="health">
+        <button type="button" id="health" class="bare" aria-label="查看服务状态">
+          <span class="service"><i id="broker-dot"></i>Mosquitto</span>
+          <span class="service"><i id="db-dot"></i>MySQL</span>
+        </button>
+        <button id="present" class="bare" type="button" title="切换投屏模式" aria-label="切换投屏模式" aria-pressed="false"><span data-icon="expand"></span><span id="present-name">投屏</span></button>
+        <button id="help" class="bare" type="button" title="使用说明" aria-label="打开使用说明"><span data-icon="help"></span><span>使用说明</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="work" tabindex="-1">
+    <noscript>实验台需要 JavaScript 才能控制发布和更新显示，请允许本站运行本地脚本。</noscript>
+    <div id="fault" class="fault" role="alert" hidden></div>
+    <div id="pending" class="fault" role="status" hidden></div>
+    <section id="history" hidden>
+      <div class="intro"><div><h1>历史记录</h1><p>按实验编号回查已保存的事件。查看历史不会创建新订阅。</p></div>
+        <a class="btn primary" href="#work"><span data-icon="return"></span>返回实验台</a>
+      </div>
+      <div class="panel history-panel">
+        <div class="panel-head"><h2>实验列表</h2><button class="btn normal" id="refresh-runs"><span data-icon="refresh"></span>刷新</button></div>
+        <div class="scroller"><table class="runs"><thead><tr><th>实验编号</th><th>开始时间</th><th>实验类型</th><th>发布确认</th><th>接收消息</th><th>监控端</th><th>详情</th></tr></thead><tbody id="runs"></tbody></table></div>
+        <div class="pager" id="history-pager"></div>
+      </div>
+    </section>
+    <section id="experiment" class="app-frame" data-enter>
+      <div class="intro">
+        <div>
+          <div class="heading"><h1 id="title">保留消息实验台</h1><span class="rid" id="run-name">连接中</span></div>
+          <p class="topic-line">主题 <code id="topic">正在读取实验…</code><button class="icon" type="button" id="copy" title="复制主题" aria-label="复制主题"><span data-icon="copy"></span></button></p>
+        </div>
+        <div id="actions" class="actions">
+          <button class="btn normal" id="new"><span data-icon="plus"></span>新建实验</button>
+          <button class="btn primary" id="demo"><span data-icon="play"></span>流程演示</button>
+        </div>
+        <div id="archive-actions" class="actions" hidden>
+          <a class="btn normal" href="#history">实验列表</a><a class="btn primary" href="#work">返回实验台</a>
+        </div>
+      </div>
+      <div id="demo-strip" class="demo-strip" hidden>
+        <div class="demo-head"><span id="step"></span><b id="step-title"></b></div>
+        <div class="explain" id="step-explain" aria-live="polite"></div>
+        <div class="demo-actions"><button class="btn plain" id="pause">暂停</button><button class="btn normal" id="stop">结束</button></div>
+        <progress value="0" max="1" id="demo-progress" aria-label="演示进度"></progress>
+      </div>
+      <div id="archive-note" class="hint" hidden></div>
+      <div class="panel bench">
+        <section class="device module">
+          <div class="module-head">
+            <h2><span data-icon="upload"></span>发布端</h2>
+            <label class="mode"><span>保留发布</span><input type="checkbox" role="switch" id="retain" checked><i></i></label>
+          </div>
+          <div class="hardware">
+            <div id="fan-art" class="fan-art" role="img" aria-label="模拟排风扇">{% include 'fan.svg' %}</div>
+            <div class="device-state">
+              <p class="eyebrow" id="source">模拟排风扇</p>
+              <strong id="device-value">未上报</strong>
+              <p id="reported">等待首次上报</p>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn primary" id="on"><span data-icon="power"></span>上报开启</button>
+            <button class="btn normal" id="off"><span data-icon="off"></span>上报关闭</button>
+          </div>
+        </section>
+        <section class="broker module">
+          <div class="module-head"><h2><span data-icon="broker"></span>消息代理</h2><span class="protocol">QoS 1</span></div>
+          <div class="relay">
+            <div class="path-art" aria-hidden="true"><i></i>{% include 'server.svg' %}<i></i></div>
+            <div class="retained"><span>保留操作记录</span><b id="retained-value">暂无记录</b></div>
+            <span id="retained-note" class="muted">按保留发布确认记录</span>
+          </div>
+          <button id="clear" class="btn normal"><span data-icon="eraser"></span>清除保留值</button>
+        </section>
+        <section class="subscribers module">
+          <div class="module-head">
+            <h2><span data-icon="radio"></span>监控端 <span id="watch-count" class="count">0</span></h2>
+            <button class="btn subtle" id="join"><span data-icon="plus"></span>加入监控</button>
+          </div>
+          <div id="watch-list"></div>
+        </section>
+      </div>
+      <p class="notice" id="insight" hidden></p>
+      <section id="records" class="panel log">
+        <div class="panel-head">
+          <h2>事件记录</h2>
+          <div class="summary">
+            <span>发布确认 <b id="n-publish">0</b></span>
+            <span>实际接收 <b id="n-receive">0</b></span>
+          </div>
+          <div class="tools">
+            <button type="button" class="bare" id="refresh"><span data-icon="refresh"></span>刷新</button>
+            <a id="export" class="bare" href="/api/export" download><span data-icon="download"></span>导出 CSV</a>
+          </div>
+        </div>
+        <div class="filter-row">
+          <div class="filters" id="filters" role="group" aria-label="事件筛选">
+            <button data-kind="" aria-pressed="true">全部事件</button><button data-kind="receive" aria-pressed="false">接收消息</button><button data-kind="publish" aria-pressed="false">发布确认</button><button data-kind="subscribe" aria-pressed="false">订阅获准</button><button data-kind="error" aria-pressed="false">异常</button>
+          </div>
+          <label class="select"><span class="sr">按监控端筛选</span><select id="observer-filter"><option value="">所有监控端</option></select><span data-icon="down"></span></label>
+        </div>
+        <div class="scroller">
+          <table class="events">
+            <thead><tr><th>记录时间</th><th>事件</th><th>来源</th><th>内容</th><th>交付方式</th><th>RETAIN</th><th>设备上报时间</th><th><span class="sr">详情</span></th></tr></thead>
+            <tbody id="events"></tbody>
+          </table>
+        </div>
+        <div id="empty" class="empty" hidden></div>
+        <div class="pager" id="pager"></div>
+      </section>
+    </section>
+    <footer><span>MQTT 3.1.1　·　本机实验环境</span><span id="time-info">记录时间采用本机时区</span></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="modal-title">
+    <div class="dialog-head"><h2 id="modal-title"></h2><button class="icon" aria-label="关闭" id="close"><span data-icon="close"></span></button></div>
+    <div id="dialog-content"></div><div id="dialog-actions"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body></html>

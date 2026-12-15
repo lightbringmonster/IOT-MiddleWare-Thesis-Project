@@ -51,3 +51,9 @@ resources/*
 .DS_Store
 Thumbs.db
 desktop.ini
+.taste-skill/
+node_modules/
+Glarry/
+答辩/
+课程设计报告/
+*.ini

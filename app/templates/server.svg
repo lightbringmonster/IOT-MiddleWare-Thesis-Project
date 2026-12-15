@@ -1,0 +1,15 @@
+<svg width="106" height="84" viewBox="0 0 110 90" aria-hidden="true">
+ <defs>
+  <linearGradient id="side" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#8aa8ed"/><stop offset="1" stop-color="#3665c4"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f4f8ff"/><stop offset="1" stop-color="#bdd4ff"/></linearGradient>
+  <g id="rack">
+   <path d="M9 20 55 4 101 20V33Q101 36 97 38L57 53Q55 54 53 53L13 38Q9 36 9 33Z" fill="url(#side)"/>
+   <path d="M55 37 101 20V33Q101 36 97 38L57 53H55Z" fill="#2452b1"/>
+   <path d="M12 17 51 2Q55 .4 59 2L98 17Q104 20 98 23L59 38Q55 39 51 38L12 23Q6 20 12 17Z" fill="url(#metal)" stroke="#94b3f1"/>
+   <path d="m19 32 16 6" stroke="#dceaff" stroke-width="2.5" stroke-linecap="round"/>
+   <circle cx="90" cy="33" r="2" fill="#79f5ce"/><circle cx="83" cy="35.8" r="2" fill="#fff"/>
+  </g>
+ </defs>
+ <use href="#rack" y="34"/><use href="#rack" y="17"/><use href="#rack"/>
+ <g stroke="#3667d2" fill="#477fe9" stroke-width="1.5"><path d="m44 21 12-6 10 6-12 5Z" fill="none"/><circle cx="44" cy="21" r="2.25"/><circle cx="56" cy="15" r="2.25"/><circle cx="66" cy="21" r="2.25"/><circle cx="54" cy="26" r="2.25"/></g>
+</svg>
